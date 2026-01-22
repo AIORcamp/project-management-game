@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> 時空建築師：關鍵時刻l</title>
+    
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-timeline/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <link href="https://unpkg.com/vis-timeline/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css" />
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        .container { max-width: 95%; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        /* 控制區 */
+        .controls { background: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
+        .control-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-weight: bold; color: #495057; }
+        select { padding: 8px; border-radius: 4px; border: 1px solid #ced4da; font-size: 16px; }
+        button { background-color: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        button:hover { background-color: #0056b3; }
+        button.check-btn { background-color: #28a745; }
+        button.check-btn:hover { background-color: #218838; }
+
+        /* 版面配置 2:3 */
+        .layout-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 25px; align-items: stretch; }
+        
+        .pert-panel { border: 1px solid #dee2e6; border-radius: 4px; padding: 10px; background: #fafafa; display: flex; flex-direction: column; }
+        .work-panel { display: flex; flex-direction: column; gap: 10px; }
+
+        /* 高度一致 500px */
+        #mynetwork { width: 100%; height: 500px; border: 1px solid #ddd; background: white; }
+        #visualization { width: 100%; height: 500px; border: 1px solid #dee2e6; background: #fff; }
+
+        /* 待辦區按鈕樣式 */
+        .palette-area {
+            background: #fff3cd;
+            border: 2px solid #ffeeba;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .task-btn {
+            background-color: white;
+            color: #333;
+            border: 2px solid #007bff;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .task-btn:hover { background-color: #e7f1ff; }
+
+        .task-btn.active {
+            background-color: #007bff;
+            color: white;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.4);
+            transform: translateY(-2px);
+        }
+
+        .task-btn.used {
+            background-color: #e9ecef;
+            color: #adb5bd;
+            border-color: #dee2e6;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .placing-mode .vis-timeline { cursor: crosshair; }
+
+        /* Feedback 訊息樣式 */
+        #msg-box { margin-top: 10px; padding: 15px; border-radius: 4px; display: none; font-weight: bold; line-height: 1.6; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; } 
+        .info { background-color: #cce5ff; color: #004085; border: 1px solid #b8daff; display: block !important;}
+
+        .vis-item { border-color: #0056b3; background-color: #dbeafe; color: #000; font-weight: bold; font-size: 14px; }
+        .instruction-highlight { color: #d63384; font-weight: bold; }
+        
+        h3 { margin-top: 0; margin-bottom: 10px; color: #343a40; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1> 時空建築師：關鍵時刻l</h1>
+    
+    <div id="instruction-box" class="info" style="padding:10px; margin-bottom:15px; border-radius:5px;">
+        目標：找出符合邏輯的<strong>最短工期</strong>。
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="scenarioSelect">題目選擇:</label>
+            <select id="scenarioSelect" onchange="resetLab()">
+                <option value="1">題目 1 </option>
+                <option value="2">題目 2 </option>
+                <option value="3">題目 3 </option>
+                <option value="4">題目 4 </option>
+                <option value="5">題目 5 </option>
+                <option value="6">題目 6 </option>
+                <option value="7">題目 7 </option>
+                <option value="8">題目 8 </option>
+                <option value="9">題目 9 </option>
+                <option value="10">題目 10 </option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="resourceMode">人力資源:</label>
+            <select id="resourceMode" onchange="resetLab()">
+                <option value="infinite">無限多人 </option>
+                <option value="2">限制兩人 </option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label>&nbsp;</label>
+            <button onclick="resetLab()">重置題目</button>
+        </div>
+        <div class="control-group" style="margin-left: auto;">
+            <label>&nbsp;</label>
+            <button class="check-btn" onclick="validateSchedule()">檢查答案</button>
+        </div>
+    </div>
+
+    <div id="msg-box"></div>
+
+    <div class="layout-grid">
+        <div class="pert-panel">
+            <h3>1. 參考流程圖 (PERT)</h3>
+            <div id="mynetwork"></div>
+        </div>
+
+        <div class="work-panel">
+            <h3>2. 任務選單</h3>
+            <div id="taskPalette" class="palette-area"></div>
+
+            <h3>3. 排程作業區 <span style="font-size:0.8rem; color:#666; font-weight:normal;">(雙擊任務移除)</span></h3>
+            <div id="visualization"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const BASE_TIME = new Date(2023, 0, 1, 0, 0, 0).valueOf();
+    const ONE_DAY = 24 * 60 * 60 * 1000;
+
+    const rawScenarios = {
+        "1": [
+            {id: 'A', duration: 3, label: 'A', preds: []},
+            {id: 'B', duration: 4, label: 'B', preds: ['A']},
+            {id: 'C', duration: 2, label: 'C', preds: ['B']},
+            {id: 'D', duration: 5, label: 'D', preds: ['C']}
+        ],
+        "2": [
+            {id: 'A', duration: 5, label: 'A', preds: []},
+            {id: 'B', duration: 5, label: 'B', preds: []}
+        ],
+        "3": [
+            {id: 'A', duration: 3, label: 'A', preds: []},
+            {id: 'B', duration: 2, label: 'B', preds: []},
+            {id: 'C', duration: 4, label: 'C', preds: []},
+            {id: 'D', duration: 3, label: 'D', preds: ['A', 'B', 'C']}
+        ],
+        "4": [
+            {id: 'A', duration: 2, label: 'A', preds: []},
+            {id: 'B', duration: 3, label: 'B', preds: ['A']},
+            {id: 'C', duration: 4, label: 'C', preds: ['A']},
+            {id: 'D', duration: 2, label: 'D', preds: ['A']},
+            {id: 'E', duration: 1, label: 'E', preds: ['B', 'C', 'D']}
+        ],
+        "5": [
+            {id: 'A', duration: 2, label: 'A', preds: []},
+            {id: 'B', duration: 4, label: 'B', preds: ['A']},
+            {id: 'C', duration: 3, label: 'C', preds: ['A']},
+            {id: 'D', duration: 2, label: 'D', preds: ['B', 'C']}
+        ],
+        "6": [
+            {id: 'A', duration: 6, label: 'A', preds: []}, 
+            {id: 'B', duration: 1, label: 'B', preds: []},
+            {id: 'C', duration: 1, label: 'C', preds: []},
+            {id: 'D', duration: 4, label: 'D', preds: ['A']}, 
+            {id: 'E', duration: 3, label: 'E', preds: ['B']},
+            {id: 'F', duration: 2, label: 'F', preds: ['C']}
+        ],
+        "7": [
+            {id: 'A1', duration: 3, label: 'A1', preds: []},
+            {id: 'B1', duration: 3, label: 'B1', preds: []},
+            {id: 'A2', duration: 2, label: 'A2', preds: ['A1']},
+            {id: 'B2', duration: 2, label: 'B2', preds: ['B1']},
+            {id: 'M', duration: 4, label: 'M', preds: ['A2', 'B2']}
+        ],
+        "8": [
+            {id: 'A', duration: 2, label: 'A', preds: []},
+            {id: 'B', duration: 2, label: 'B', preds: []},
+            {id: 'C', duration: 2, label: 'C', preds: []},
+            {id: 'Center', duration: 5, label: 'Center', preds: ['A', 'B', 'C']},
+            {id: 'X', duration: 3, label: 'X', preds: ['Center']},
+            {id: 'Y', duration: 3, label: 'Y', preds: ['Center']}
+        ],
+        "9": [
+            {id: 'A', duration: 3, label: 'A', preds: []},
+            {id: 'B', duration: 2, label: 'B', preds: ['A']},
+            {id: 'C', duration: 5, label: 'C', preds: ['A']},
+            {id: 'D', duration: 2, label: 'D', preds: ['B']},
+            {id: 'E', duration: 4, label: 'E', preds: ['C']},
+            {id: 'F', duration: 3, label: 'F', preds: ['D', 'E']},
+            {id: 'G', duration: 2, label: 'G', preds: ['D']}
+        ],
+        "10": [
+            {id: '1', duration: 4, label: 'T1', preds: []},
+            {id: '2', duration: 2, label: 'T2', preds: []},
+            {id: '3', duration: 3, label: 'T3', preds: ['1']},
+            {id: '4', duration: 6, label: 'T4', preds: ['1']},
+            {id: '5', duration: 2, label: 'T5', preds: ['2']},
+            {id: '6', duration: 4, label: 'T6', preds: ['3', '5']},
+            {id: '7', duration: 1, label: 'T7', preds: ['4']},
+            {id: '8', duration: 3, label: 'T8', preds: ['6', '7']}
+        ]
+    };
+
+    let network = null;
+    let timeline = null;
+    let currentTasks = [];
+    let timelineItems = new vis.DataSet();
+    let selectedTask = null; 
+
+    function resetLab() {
+        const msgBox = document.getElementById('msg-box');
+        msgBox.style.display = 'none';
+        msgBox.className = '';
+        selectedTask = null;
+
+        const scenarioKey = document.getElementById('scenarioSelect').value;
+        const resourceMode = document.getElementById('resourceMode').value;
+        
+        let rawData = rawScenarios[scenarioKey];
+        currentTasks = JSON.parse(JSON.stringify(rawData));
+
+        drawPERT(currentTasks);
+        initPalette(currentTasks);
+        initTimeline(resourceMode);
+        
+        document.getElementById('visualization').classList.remove('placing-mode');
+    }
+
+    function calculateOptimalDuration(tasks, resourceMode) {
+        if (resourceMode === 'infinite') {
+            let taskMap = {};
+            tasks.forEach(t => taskMap[t.id] = t);
+            let memoEF = {};
+            const getEF = (taskId) => {
+                if (memoEF[taskId] !== undefined) return memoEF[taskId];
+                let task = taskMap[taskId];
+                if (task.preds.length === 0) {
+                    memoEF[taskId] = task.duration;
+                    return task.duration;
+                }
+                let maxPredEF = 0;
+                task.preds.forEach(pId => {
+                    maxPredEF = Math.max(maxPredEF, getEF(pId));
+                });
+                memoEF[taskId] = maxPredEF + task.duration;
+                return memoEF[taskId];
+            };
+            let maxDuration = 0;
+            tasks.forEach(t => {
+                maxDuration = Math.max(maxDuration, getEF(t.id));
+            });
+            return maxDuration;
+        } else {
+            let limit = 2;
+            let simTasks = JSON.parse(JSON.stringify(tasks));
+            simTasks.forEach(t => {
+                t.remaining = t.duration;
+                t.status = 'waiting';
+            });
+            let time = 0;
+            let doneCount = 0;
+            let total = simTasks.length;
+            let loopGuard = 0;
+
+            while (doneCount < total && loopGuard < 5000) {
+                loopGuard++;
+                let activeCount = 0;
+                simTasks.forEach(t => {
+                    if (t.status === 'active') {
+                        t.remaining--;
+                        if (t.remaining <= 0) {
+                            t.status = 'done';
+                            doneCount++;
+                        } else {
+                            activeCount++;
+                        }
+                    }
+                });
+                let readyList = simTasks.filter(t => {
+                    if (t.status !== 'waiting') return false;
+                    return t.preds.every(pId => simTasks.find(x => x.id === pId).status === 'done');
+                });
+                readyList.sort((a, b) => b.duration - a.duration);
+                while (activeCount < limit && readyList.length > 0) {
+                    let nextTask = readyList.shift();
+                    nextTask.status = 'active';
+                    activeCount++;
+                }
+                if (doneCount < total) time++;
+            }
+            return time;
+        }
+    }
+
+    function drawPERT(tasks) {
+        let plotTasks = JSON.parse(JSON.stringify(tasks));
+        let allPreds = new Set();
+        plotTasks.forEach(t => t.preds.forEach(p => allPreds.add(p)));
+        let roots = plotTasks.filter(t => t.preds.length === 0);
+        let hasStart = plotTasks.some(t => t.id === 'Start');
+        if(!hasStart) {
+            plotTasks.unshift({id: 'Start', duration: 0, label: 'Start', preds: []});
+            roots.forEach(t => t.preds.push('Start'));
+        }
+        let leaves = plotTasks.filter(t => !allPreds.has(t.id) && t.id !== 'Start');
+        let hasEnd = plotTasks.some(t => t.id === 'End');
+        if(!hasEnd) {
+            let endNode = {id: 'End', duration: 0, label: 'End', preds: []};
+            leaves.forEach(t => endNode.preds.push(t.id));
+            plotTasks.push(endNode);
+        }
+        let visNodes = new vis.DataSet(plotTasks.map(t => ({
+            id: t.id,
+            label: `${t.label}\n(${t.duration})`,
+            shape: (t.id === 'Start' || t.id === 'End') ? 'ellipse' : 'box',
+            color: (t.id === 'Start' || t.id === 'End') ? { background: '#81c784', border: '#2e7d32' } : { background: '#e2e6ea', border: '#adb5bd' },
+            font: { multi: true }
+        })));
+        let visEdges = [];
+        plotTasks.forEach(t => t.preds.forEach(p => visEdges.push({ from: p, to: t.id, arrows: 'to', color: '#888' })));
+        let container = document.getElementById('mynetwork');
+        let options = {
+            layout: { hierarchical: { direction: "LR", sortMethod: "directed", levelSeparation: 100, nodeSpacing: 60 } },
+            physics: false,
+            interaction: { zoomView: false, dragView: true }
+        };
+        network = new vis.Network(container, { nodes: visNodes, edges: visEdges }, options);
+    }
+
+    function initPalette(tasks) {
+        const palette = document.getElementById('taskPalette');
+        palette.innerHTML = ''; 
+        tasks.forEach(task => {
+            let btn = document.createElement('button');
+            btn.className = 'task-btn';
+            btn.id = `btn-${task.id}`;
+            btn.innerHTML = `<span>✎</span> ${task.label} (${task.duration}天)`;
+            btn.onclick = function() {
+                if (btn.classList.contains('used')) return;
+                if (selectedTask && selectedTask.id === task.id) {
+                    selectedTask = null;
+                    document.querySelectorAll('.task-btn').forEach(b => b.classList.remove('active'));
+                    document.getElementById('visualization').classList.remove('placing-mode');
+                } else {
+                    selectedTask = task;
+                    document.querySelectorAll('.task-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById('visualization').classList.add('placing-mode');
+                }
+            };
+            palette.appendChild(btn);
+        });
+    }
+
+    function initTimeline(resourceMode) {
+        const container = document.getElementById('visualization');
+        container.innerHTML = '';
+        timelineItems = new vis.DataSet();
+        let groups = new vis.DataSet();
+        
+        if (resourceMode === 'infinite') {
+            // ==========================================
+            // [修改重點]: 將軌道 A-H 改為 人員 1-8
+            // ==========================================
+            for (let i = 1; i <= 8; i++) {
+                groups.add({id: i, content: `人員 ${i}`});
+            }
+        } else {
+            groups.add({id: 1, content: '人員 1'});
+            groups.add({id: 2, content: '人員 2'});
+        }
+        
+        let options = {
+            orientation: 'top',
+            min: BASE_TIME,
+            max: BASE_TIME + (35 * ONE_DAY),
+            start: BASE_TIME,
+            end: BASE_TIME + (25 * ONE_DAY),
+            zoomable: false,
+            moveable: true,
+            stack: false,
+            editable: { add: false, updateTime: true, remove: true },
+            itemsAlwaysDraggable: true,
+            snap: function (date, scale, step) {
+                return Math.round(date / ONE_DAY) * ONE_DAY;
+            },
+            format: {
+                minorLabels: function(date) {
+                    let dayIndex = Math.round((date.valueOf() - BASE_TIME) / ONE_DAY);
+                    return (dayIndex >= 0) ? (dayIndex + 1).toString() : "";
+                },
+                majorLabels: () => ""
+            },
+            timeAxis: { scale: 'day', step: 1 }
+        };
+        timeline = new vis.Timeline(container, timelineItems, groups, options);
+        
+        timeline.on('click', function(props) {
+            if (!selectedTask) return;
+            if (props.what !== 'background' || props.group === null) return;
+            let clickTime = props.time;
+            let startMs = Math.round((clickTime.valueOf() - BASE_TIME) / ONE_DAY) * ONE_DAY + BASE_TIME;
+            if (startMs < BASE_TIME) startMs = BASE_TIME;
+            let endMs = startMs + (selectedTask.duration * ONE_DAY);
+            timelineItems.add({
+                id: selectedTask.id,
+                group: props.group,
+                content: `${selectedTask.label} (${selectedTask.duration})`,
+                start: startMs,
+                end: endMs,
+                type: 'range',
+                style: 'background-color: #007bff; color: white;'
+            });
+            let btn = document.getElementById(`btn-${selectedTask.id}`);
+            if(btn) {
+                btn.classList.remove('active');
+                btn.classList.add('used');
+            }
+            selectedTask = null;
+            document.getElementById('visualization').classList.remove('placing-mode');
+        });
+
+        timeline.on('doubleClick', function (props) {
+            if (props.item) {
+                let itemId = props.item;
+                timelineItems.remove(itemId);
+                let btn = document.getElementById(`btn-${itemId}`);
+                if(btn) {
+                    btn.classList.remove('used');
+                    btn.classList.remove('active');
+                }
+            }
+        });
+    }
+
+    function validateSchedule() {
+        const msgBox = document.getElementById('msg-box');
+        const resourceMode = document.getElementById('resourceMode').value;
+        let items = timelineItems.get();
+        let errors = [];
+
+        if (items.length < currentTasks.length) {
+            msgBox.style.display = 'block';
+            msgBox.className = 'error';
+            msgBox.innerHTML = `❌ 尚未完成：還有任務沒排進去喔！`;
+            return;
+        }
+
+        let scheduleMap = {};
+        let userMaxEndDay = 0;
+        
+        items.forEach(item => {
+            let startDay = Math.round((item.start - BASE_TIME) / ONE_DAY);
+            let endDay = Math.round((item.end - BASE_TIME) / ONE_DAY);
+            scheduleMap[item.id] = { start: startDay, end: endDay, group: item.group };
+            if (endDay > userMaxEndDay) userMaxEndDay = endDay;
+        });
+
+        currentTasks.forEach(task => {
+            let currentStart = scheduleMap[task.id].start;
+            task.preds.forEach(predId => {
+                let predEnd = scheduleMap[predId].end;
+                if (currentStart < predEnd) {
+                    errors.push(`邏輯錯誤：[${task.label}] 必須在 [${predId}] 完成後 (${predEnd}天) 才能開始。`);
+                }
+            });
+        });
+
+        let groups = {};
+        items.forEach(item => {
+            if (!groups[item.group]) groups[item.group] = [];
+            groups[item.group].push({
+                id: item.id,
+                start: Math.round((item.start - BASE_TIME) / ONE_DAY),
+                end: Math.round((item.end - BASE_TIME) / ONE_DAY),
+                label: item.content
+            });
+        });
+        for (let gId in groups) {
+            let tasksInGroup = groups[gId];
+            for (let i = 0; i < tasksInGroup.length; i++) {
+                for (let j = i + 1; j < tasksInGroup.length; j++) {
+                    let t1 = tasksInGroup[i];
+                    let t2 = tasksInGroup[j];
+                    if (Math.max(t1.start, t2.start) < Math.min(t1.end, t2.end)) {
+                        // 這裡因為已經統一為人員 1-8 與 人員 1-2，所以可以直接顯示 "人員 X"
+                        let groupName = `人員 ${gId}`;
+                        errors.push(`資源衝突 (${groupName})：[${t1.label.split(' ')[0]}] 與 [${t2.label.split(' ')[0]}] 時間重疊。`);
+                    }
+                }
+            }
+        }
+
+        if (errors.length > 0) {
+            msgBox.style.display = 'block';
+            msgBox.className = 'error';
+            msgBox.innerHTML = `❌ 邏輯或資源錯誤：<br><ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`;
+            return;
+        }
+
+        let optimalDays = calculateOptimalDuration(currentTasks, resourceMode);
+
+        if (userMaxEndDay > optimalDays) {
+            msgBox.style.display = 'block';
+            msgBox.className = 'warning';
+            msgBox.innerHTML = `
+                ⚠️ <strong>邏輯正確，但不是最短排程！</strong><br>
+                你的目前工期：${userMaxEndDay} 天<br>
+                <span style="font-size:0.9em; color:#666;">(提示：還有壓縮空間，請嘗試調整排程讓專案更早結束。)</span>
+            `;
+        } else {
+            msgBox.style.display = 'block';
+            msgBox.className = 'success';
+            msgBox.innerHTML = `✅ <strong>完美解答！</strong><br>恭喜！你成功找出了最短路徑 (${optimalDays} 天)。`;
+        }
+    }
+
+    window.onload = resetLab;
+</script>
+
+</body>
+</html>
