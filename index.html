@@ -447,6 +447,19 @@
             groups.add({id: 2, content: '人員 2'});
         }
         
+        // ★ 核心修復：監聽資料集的 remove 事件
+        // 當任何項目被移除時（無論是 Delete 鍵、叉叉按鈕還是雙擊），都恢復上方按鈕
+        timelineItems.on('remove', function (event, properties) {
+            let removedIds = properties.items;
+            removedIds.forEach(itemId => {
+                let btn = document.getElementById(`btn-${itemId}`);
+                if (btn) {
+                    btn.classList.remove('used');
+                    btn.classList.remove('active');
+                }
+            });
+        });
+
         // ★ 手機版設定：開啟 zoomable 以便操作
         let options = {
             orientation: 'top',
@@ -498,15 +511,12 @@
             document.getElementById('visualization').classList.remove('placing-mode');
         });
 
+        // 雙擊事件仍然保留，但只負責執行「刪除資料」，
+        // 按鈕恢復的工作交給上面的 timelineItems.on('remove') 處理。
         timeline.on('doubleClick', function (props) {
             if (props.item) {
                 let itemId = props.item;
                 timelineItems.remove(itemId);
-                let btn = document.getElementById(`btn-${itemId}`);
-                if(btn) {
-                    btn.classList.remove('used');
-                    btn.classList.remove('active');
-                }
             }
         });
     }
