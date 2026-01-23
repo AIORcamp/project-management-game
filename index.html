@@ -118,15 +118,14 @@
             #mynetwork { height: 300px; }
             #visualization { height: 450px; } 
 
-            /* 4. [重要] 任務選單「黏」在頂部 */
-            /* 這樣當你往下捲動排程時，選單會一直浮在上面，不用滑回去找按鈕 */
+            /* 4. 任務選單「黏」在頂部 */
             .palette-area {
                 position: sticky;
                 top: 0;
                 padding: 10px;
                 box-shadow: 0 4px 6px rgba(0,0,0,0.1);
                 justify-content: flex-start; /* 靠左排列 */
-                overflow-x: auto; /* 如果按鈕太多，允許左右滑動 */
+                overflow-x: auto; /* 允許左右滑動 */
             }
 
             h1 { font-size: 1.5rem; text-align: center; }
@@ -196,6 +195,9 @@
 <script>
     const BASE_TIME = new Date(2023, 0, 1, 0, 0, 0).valueOf();
     const ONE_DAY = 24 * 60 * 60 * 1000;
+    
+    // ★ 判斷是否為手機 (小於 900px)
+    const isMobile = window.innerWidth < 900;
 
     const rawScenarios = {
         "1": [
@@ -389,12 +391,20 @@
         let visEdges = [];
         plotTasks.forEach(t => t.preds.forEach(p => visEdges.push({ from: p, to: t.id, arrows: 'to', color: '#888' })));
         let container = document.getElementById('mynetwork');
+        
+        // ★ 手機版設定：關閉拖曳與縮放 (Lock)
         let options = {
             layout: { hierarchical: { direction: "LR", sortMethod: "directed", levelSeparation: 100, nodeSpacing: 60 } },
             physics: false,
-            interaction: { zoomView: false, dragView: true }
+            interaction: { 
+                zoomView: !isMobile, 
+                dragView: !isMobile 
+            }
         };
         network = new vis.Network(container, { nodes: visNodes, edges: visEdges }, options);
+        if(isMobile) {
+            network.fit();
+        }
     }
 
     function initPalette(tasks) {
@@ -437,13 +447,14 @@
             groups.add({id: 2, content: '人員 2'});
         }
         
+        // ★ 手機版設定：開啟 zoomable 以便操作
         let options = {
             orientation: 'top',
             min: BASE_TIME,
             max: BASE_TIME + (35 * ONE_DAY),
             start: BASE_TIME,
             end: BASE_TIME + (25 * ONE_DAY),
-            zoomable: false,
+            zoomable: isMobile, 
             moveable: true,
             stack: false,
             editable: { add: false, updateTime: true, remove: true },
