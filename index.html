@@ -2,18 +2,19 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> 時空建築師：關鍵時刻l</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>時空建築師：關鍵時刻l</title>
     
     <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <script type="text/javascript" src="https://unpkg.com/vis-timeline/standalone/umd/vis-timeline-graph2d.min.js"></script>
     <link href="https://unpkg.com/vis-timeline/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css" />
 
     <style>
+        /* === 基礎全域設定 === */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
-        .container { max-width: 95%; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         
-        /* 控制區 */
+        /* === 控制區 (電腦版) === */
         .controls { background: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
         .control-group { display: flex; flex-direction: column; gap: 5px; }
         label { font-weight: bold; color: #495057; }
@@ -23,17 +24,22 @@
         button.check-btn { background-color: #28a745; }
         button.check-btn:hover { background-color: #218838; }
 
-        /* 版面配置 2:3 */
-        .layout-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 25px; align-items: stretch; }
+        /* === 核心版面配置 (電腦版預設 2:3) === */
+        .layout-grid { 
+            display: grid; 
+            grid-template-columns: 2fr 3fr; /* 左2 右3 */
+            gap: 25px; 
+            align-items: stretch; 
+        }
         
         .pert-panel { border: 1px solid #dee2e6; border-radius: 4px; padding: 10px; background: #fafafa; display: flex; flex-direction: column; }
         .work-panel { display: flex; flex-direction: column; gap: 10px; }
 
-        /* 高度一致 500px */
+        /* === 圖表高度設定 === */
         #mynetwork { width: 100%; height: 500px; border: 1px solid #ddd; background: white; }
         #visualization { width: 100%; height: 500px; border: 1px solid #dee2e6; background: #fff; }
 
-        /* 待辦區按鈕樣式 */
+        /* === 任務按鈕區 === */
         .palette-area {
             background: #fff3cd;
             border: 2px solid #ffeeba;
@@ -43,6 +49,7 @@
             flex-wrap: wrap;
             gap: 10px;
             align-items: center;
+            z-index: 100; /* 確保浮動時在最上層 */
         }
         
         .task-btn {
@@ -58,16 +65,15 @@
             display: flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap; /* 防止按鈕文字換行 */
         }
         .task-btn:hover { background-color: #e7f1ff; }
-
         .task-btn.active {
             background-color: #007bff;
             color: white;
             box-shadow: 0 0 0 3px rgba(0,123,255,0.4);
             transform: translateY(-2px);
         }
-
         .task-btn.used {
             background-color: #e9ecef;
             color: #adb5bd;
@@ -78,7 +84,7 @@
 
         .placing-mode .vis-timeline { cursor: crosshair; }
 
-        /* Feedback 訊息樣式 */
+        /* === 訊息提示區 === */
         #msg-box { margin-top: 10px; padding: 15px; border-radius: 4px; display: none; font-weight: bold; line-height: 1.6; }
         .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
@@ -86,15 +92,51 @@
         .info { background-color: #cce5ff; color: #004085; border: 1px solid #b8daff; display: block !important;}
 
         .vis-item { border-color: #0056b3; background-color: #dbeafe; color: #000; font-weight: bold; font-size: 14px; }
-        .instruction-highlight { color: #d63384; font-weight: bold; }
         
         h3 { margin-top: 0; margin-bottom: 10px; color: #343a40; }
+
+        /* ========================================= */
+        /* ★★★ 手機版專用設定 (Mobile Styles) ★★★   */
+        /* 當螢幕小於 900px 時自動切換                 */
+        /* ========================================= */
+        @media screen and (max-width: 900px) {
+            body { padding: 10px; }
+            .container { padding: 10px; width: 100%; max-width: 100%; box-sizing: border-box; }
+            
+            /* 1. 將並排佈局改為「垂直堆疊」 */
+            .layout-grid { 
+                display: flex; 
+                flex-direction: column; /* 變成直的 */
+                gap: 20px; 
+            }
+
+            /* 2. 調整控制區按鈕，讓手指好點擊 */
+            .controls { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px; }
+            .control-group button { width: 100%; padding: 12px; margin-top: 5px; } 
+            
+            /* 3. PERT 圖與排程區的高度調整，讓手機一頁能看多一點 */
+            #mynetwork { height: 300px; }
+            #visualization { height: 450px; } 
+
+            /* 4. [重要] 任務選單「黏」在頂部 */
+            /* 這樣當你往下捲動排程時，選單會一直浮在上面，不用滑回去找按鈕 */
+            .palette-area {
+                position: sticky;
+                top: 0;
+                padding: 10px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                justify-content: flex-start; /* 靠左排列 */
+                overflow-x: auto; /* 如果按鈕太多，允許左右滑動 */
+            }
+
+            h1 { font-size: 1.5rem; text-align: center; }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1> 時空建築師：關鍵時刻l</h1>
+    <h1>時空建築師：關鍵時刻l</h1>
     
     <div id="instruction-box" class="info" style="padding:10px; margin-bottom:15px; border-radius:5px;">
         目標：找出符合邏輯的<strong>最短工期</strong>。
@@ -387,9 +429,6 @@
         let groups = new vis.DataSet();
         
         if (resourceMode === 'infinite') {
-            // ==========================================
-            // [修改重點]: 將軌道 A-H 改為 人員 1-8
-            // ==========================================
             for (let i = 1; i <= 8; i++) {
                 groups.add({id: i, content: `人員 ${i}`});
             }
@@ -511,7 +550,6 @@
                     let t1 = tasksInGroup[i];
                     let t2 = tasksInGroup[j];
                     if (Math.max(t1.start, t2.start) < Math.min(t1.end, t2.end)) {
-                        // 這裡因為已經統一為人員 1-8 與 人員 1-2，所以可以直接顯示 "人員 X"
                         let groupName = `人員 ${gId}`;
                         errors.push(`資源衝突 (${groupName})：[${t1.label.split(' ')[0]}] 與 [${t2.label.split(' ')[0]}] 時間重疊。`);
                     }
