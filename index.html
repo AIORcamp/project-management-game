@@ -549,7 +549,8 @@
             task.preds.forEach(predId => {
                 let predEnd = scheduleMap[predId].end;
                 if (currentStart < predEnd) {
-                    errors.push(`邏輯錯誤：[${task.label}] 必須在 [${predId}] 完成後 (${predEnd}天) 才能開始。`);
+                    // ★★★ 修改點：移除具體天數提示 ★★★
+                    errors.push(`邏輯錯誤：[${task.label}] 必須等到 [${predId}] 完成後才能開始。`);
                 }
             });
         });
@@ -590,6 +591,7 @@
         if (userMaxEndDay > optimalDays) {
             msgBox.style.display = 'block';
             msgBox.className = 'warning';
+            // ★★★ 修改點：移除具體天數提示，只顯示目前工期 ★★★
             msgBox.innerHTML = `
                 ⚠️ <strong>邏輯正確，但不是最短排程！</strong><br>
                 你的目前工期：${userMaxEndDay} 天<br>
